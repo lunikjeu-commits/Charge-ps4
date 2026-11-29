@@ -4,7 +4,7 @@ import android.graphics.*
 import android.graphics.drawable.Icon
 
 object IconeBatterie {
-    fun creer(niveau: Int): Icon {
+    fun creer(niveau: Int, charge: Boolean = false): Icon {
         val t = 96
         val bmp = Bitmap.createBitmap(t, t, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
@@ -18,6 +18,14 @@ object IconeBatterie {
         c.drawRect(21f, 11f, 27f, 28f, trou)
         c.drawCircle(68f, 14f, 4f, trou)
         c.drawCircle(78f, 24f, 4f, trou)
+        // Éclair au centre quand la manette est branchée
+        if (charge) {
+            val eclair = Path().apply {
+                moveTo(50f, 4f); lineTo(38f, 21f); lineTo(46f, 21f)
+                lineTo(42f, 34f); lineTo(58f, 16f); lineTo(50f, 16f); close()
+            }
+            c.drawPath(eclair, trou)
+        }
         // Pourcentage
         val txt = if (niveau >= 0) niveau.toString() else "-"
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
