@@ -39,6 +39,10 @@ class MainActivity : FlutterActivity() {
                             m["principale"] as? Boolean ?: false)
                         result.success(true)
                     }
+                    "resetApprentissage" -> {
+                        Historique.reinitialiser()
+                        result.success(true)
+                    }
                     "getHistorique" -> result.success(mapOf(
                         "points" to Historique.points().map { listOf(it.t, it.n) },
                         "reste" to Historique.resteMinutes()
