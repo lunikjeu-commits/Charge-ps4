@@ -15,7 +15,7 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lc/manette")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "getControllers" -> result.success(Manettes.lire().map { Manettes.enMap(it) })
+                    "getControllers" -> result.success(Manettes.lire(this).map { Manettes.enMap(it) })
                     "startService" -> {
                         demanderNotifications()
                         startForegroundService(Intent(this, ManetteService::class.java))
@@ -29,6 +29,14 @@ class MainActivity : FlutterActivity() {
                     "getReglages" -> result.success(Reglages.lire(this))
                     "setReglages" -> {
                         Reglages.ecrire(this, call.arguments as Map<*, *>)
+                        Lumiere.appliquer(this, true)
+                        result.success(true)
+                    }
+                    "setManette" -> {
+                        val m = call.arguments as Map<*, *>
+                        Registre.enregistrer(
+                            this, m["desc"] as String, (m["nom"] as? String) ?: "",
+                            m["principale"] as? Boolean ?: false)
                         result.success(true)
                     }
                     "getHistorique" -> result.success(mapOf(
