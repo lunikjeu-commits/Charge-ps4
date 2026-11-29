@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'battery_gauge.dart';
 import 'battery_service.dart';
 import 'historique_chart.dart';
+import 'manette_dialog.dart';
 import 'reglages_page.dart';
 
 class HomePage extends StatefulWidget {
@@ -24,7 +25,7 @@ class _HomePageState extends State<HomePage> {
       if (r.auto) BatteryService.demarrerSuivi();
     });
     _actualiser();
-    _timer = Timer.periodic(const Duration(seconds: 5), (_) => _actualiser());
+    _timer = Timer.periodic(const Duration(seconds: 2), (_) => _actualiser());
   }
 
   @override
@@ -50,12 +51,17 @@ class _HomePageState extends State<HomePage> {
   void _reglages() =>
       Navigator.push(context, MaterialPageRoute(builder: (_) => const ReglagesPage()));
 
+  Future<void> _nommer(Manette m) async {
+    await dialogueManette(context, m);
+    _actualiser();
+  }
+
   void _apropos() {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
         title: const Text('À propos'),
-        content: const Text('Batterie Manette v1.2\nCréé par lunikapp\nLC STUDIO'),
+        content: const Text('Batterie Manette v1.4\nCréé par lunikapp\nLC STUDIO'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))
         ],
@@ -121,11 +127,11 @@ class _HomePageState extends State<HomePage> {
 
   Widget _estimation(Manette m) {
     final r = _histo.reste;
-    final texte = (m.enCharge || m.pleine)
-        ? 'Pas d\'estimation pendant la charge'
-        : r != null
-            ? '≈ ${_fmt(r)} de jeu restantes'
-            : 'Estimation disponible après quelques minutes de jeu';
+    final texte = m.pleine
+        ? 'Batterie pleine'
+        : m.enCharge
+            ? (r != null ? 'En charge : pleine dans ≈ ${_fmt(r)}' : 'En charge : estimation en cours')
+            : (r != null ? '≈ ${_fmt(r)} de jeu restantes' : 'Estimation en cours');
     return Padding(
       padding: const EdgeInsets.only(top: 18),
       child: Column(children: [
@@ -150,7 +156,25 @@ class _HomePageState extends State<HomePage> {
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(children: [
-          Text(m.nom, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            if (m.principale)
+              const Padding(
+                padding: EdgeInsets.only(right: 6),
+                child: Icon(Icons.star_rounded, size: 20, color: Color(0xFFFBBF24)),
+              ),
+            Flexible(
+              child: Text(m.nom,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+            ),
+            IconButton(
+              onPressed: () => _nommer(m),
+              icon: const Icon(Icons.edit_rounded, size: 20),
+            ),
+          ]),
+          if (!m.principale && m.nom == m.origine)
+            Text('Non enregistrée · touche ✎ pour la nommer',
+                style: TextStyle(fontSize: 12, color: Colors.white.withOpacity(0.5))),
           const SizedBox(height: 20),
           if (ok)
             BatteryGauge(niveau: m.niveau, enCharge: m.enCharge)
