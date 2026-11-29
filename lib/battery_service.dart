@@ -1,27 +1,27 @@
 import 'package:flutter/services.dart';
 
 class Manette {
-  final String nom;
+  final String desc, nom, origine;
+  final bool principale, supporte, led;
   final int niveau; // -1 = inconnu
   final int statut; // 1 = en charge, 4 = pleine
-  final bool supporte;
 
-  const Manette(this.nom, this.niveau, this.statut, this.supporte);
+  const Manette(this.desc, this.nom, this.origine, this.principale, this.niveau,
+      this.statut, this.supporte, this.led);
 
   bool get enCharge => statut == 1;
   bool get pleine => statut == 4;
 }
 
 class Reglages {
-  int seuil1;
-  int seuil2;
-  bool auto;
-  Reglages(this.seuil1, this.seuil2, this.auto);
+  int seuil1, seuil2, ledPct, ledCouleur;
+  bool auto, ledPerso;
+  Reglages(this.seuil1, this.seuil2, this.auto, this.ledPerso, this.ledPct, this.ledCouleur);
 }
 
 class Historique {
   final List<List<int>> points; // [temps_ms, niveau]
-  final int? reste; // minutes
+  final int? reste; // minutes (avant 100 % en charge, de jeu sinon)
   const Historique(this.points, this.reste);
 }
 
@@ -34,10 +34,14 @@ class BatteryService {
       return r.map((e) {
         final m = Map<String, dynamic>.from(e as Map);
         return Manette(
+          m['desc'] as String? ?? '',
           m['name'] as String? ?? 'Manette',
+          m['origine'] as String? ?? '',
+          m['principale'] as bool? ?? false,
           m['level'] as int? ?? -1,
           m['status'] as int? ?? 0,
           m['supported'] as bool? ?? false,
+          m['led'] as bool? ?? false,
         );
       }).toList();
     } catch (_) {
@@ -60,16 +64,30 @@ class BatteryService {
   static Future<Reglages> lireReglages() async {
     try {
       final m = Map<String, dynamic>.from(await _canal.invokeMethod('getReglages') as Map);
-      return Reglages(m['seuil1'] as int, m['seuil2'] as int, m['auto'] as bool);
+      return Reglages(m['seuil1'] as int, m['seuil2'] as int, m['auto'] as bool,
+          m['ledPerso'] as bool, m['ledPct'] as int, m['ledCouleur'] as int);
     } catch (_) {
-      return Reglages(20, 10, true);
+      return Reglages(20, 10, true, false, 30, 0);
     }
   }
 
   static Future<void> ecrireReglages(Reglages r) async {
     try {
+      await _canal.invokeMethod('setReglages', {
+        'seuil1': r.seuil1,
+        'seuil2': r.seuil2,
+        'auto': r.auto,
+        'ledPerso': r.ledPerso,
+        'ledPct': r.ledPct,
+        'ledCouleur': r.ledCouleur,
+      });
+    } catch (_) {}
+  }
+
+  static Future<void> enregistrer(String desc, String nom, bool principale) async {
+    try {
       await _canal.invokeMethod(
-          'setReglages', {'seuil1': r.seuil1, 'seuil2': r.seuil2, 'auto': r.auto});
+          'setManette', {'desc': desc, 'nom': nom, 'principale': principale});
     } catch (_) {}
   }
 
