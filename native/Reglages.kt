@@ -12,10 +12,12 @@ object Reglages {
     fun ledPerso(c: Context) = sp(c).getBoolean("led_perso", false)
     fun ledPct(c: Context) = sp(c).getInt("led_pct", 30)
     fun ledCouleur(c: Context) = sp(c).getInt("led_couleur", 0)
+    fun ledAlerte(c: Context) = sp(c).getBoolean("led_alerte", true)
 
     fun lire(c: Context): Map<String, Any> = mapOf(
         "seuil1" to seuil1(c), "seuil2" to seuil2(c), "auto" to auto(c),
-        "ledPerso" to ledPerso(c), "ledPct" to ledPct(c), "ledCouleur" to ledCouleur(c)
+        "ledPerso" to ledPerso(c), "ledPct" to ledPct(c), "ledCouleur" to ledCouleur(c),
+        "ledAlerte" to ledAlerte(c)
     )
 
     fun ecrire(c: Context, m: Map<*, *>) {
@@ -26,6 +28,7 @@ object Reglages {
         (m["ledPerso"] as? Boolean)?.let { e.putBoolean("led_perso", it) }
         (m["ledPct"] as? Number)?.let { e.putInt("led_pct", it.toInt()) }
         (m["ledCouleur"] as? Number)?.let { e.putInt("led_couleur", it.toInt()) }
+        (m["ledAlerte"] as? Boolean)?.let { e.putBoolean("led_alerte", it) }
         e.apply()
     }
 }
