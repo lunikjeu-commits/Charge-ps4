@@ -15,8 +15,9 @@ class Manette {
 
 class Reglages {
   int seuil1, seuil2, ledPct, ledCouleur;
-  bool auto, ledPerso;
-  Reglages(this.seuil1, this.seuil2, this.auto, this.ledPerso, this.ledPct, this.ledCouleur);
+  bool auto, ledPerso, ledAlerte;
+  Reglages(this.seuil1, this.seuil2, this.auto, this.ledPerso, this.ledPct,
+      this.ledCouleur, this.ledAlerte);
 }
 
 class Historique {
@@ -65,9 +66,10 @@ class BatteryService {
     try {
       final m = Map<String, dynamic>.from(await _canal.invokeMethod('getReglages') as Map);
       return Reglages(m['seuil1'] as int, m['seuil2'] as int, m['auto'] as bool,
-          m['ledPerso'] as bool, m['ledPct'] as int, m['ledCouleur'] as int);
+          m['ledPerso'] as bool, m['ledPct'] as int, m['ledCouleur'] as int,
+          m['ledAlerte'] as bool);
     } catch (_) {
-      return Reglages(20, 10, true, false, 30, 0);
+      return Reglages(20, 10, true, false, 30, 0, true);
     }
   }
 
@@ -80,6 +82,7 @@ class BatteryService {
         'ledPerso': r.ledPerso,
         'ledPct': r.ledPct,
         'ledCouleur': r.ledCouleur,
+        'ledAlerte': r.ledAlerte,
       });
     } catch (_) {}
   }
@@ -88,6 +91,12 @@ class BatteryService {
     try {
       await _canal.invokeMethod(
           'setManette', {'desc': desc, 'nom': nom, 'principale': principale});
+    } catch (_) {}
+  }
+
+  static Future<void> reinitialiserApprentissage() async {
+    try {
+      await _canal.invokeMethod('resetApprentissage');
     } catch (_) {}
   }
 
