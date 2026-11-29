@@ -40,6 +40,29 @@ class _ReglagesPageState extends State<ReglagesPage> {
     }
   }
 
+  Future<void> _reinitialiser() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Réinitialiser l\'apprentissage ?'),
+        content: const Text(
+            'Les vitesses de décharge et de charge apprises sont effacées, ainsi que la session en cours. L\'estimation repart de la base : 8 h de jeu, charge en 2 h 30.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true), child: const Text('Réinitialiser')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await BatteryService.reinitialiserApprentissage();
+    if (mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Apprentissage réinitialisé')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = _r;
@@ -76,15 +99,24 @@ class _ReglagesPageState extends State<ReglagesPage> {
               ),
               const Divider(height: 32),
               SwitchListTile(
+                value: r.ledAlerte,
+                onChanged: (v) {
+                  setState(() => r.ledAlerte = v);
+                  _sauver();
+                },
+                title: const Text('LED rouge sous le seuil critique'),
+                subtitle: Text(_ledOk
+                    ? 'La barre passe au rouge fixe, même si elle est éteinte ou atténuée'
+                    : 'Aucune manette compatible détectée (Android 12 minimum, manette connectée en Bluetooth)'),
+              ),
+              SwitchListTile(
                 value: r.ledPerso,
                 onChanged: (v) {
                   setState(() => r.ledPerso = v);
                   _sauver();
                 },
                 title: const Text('Personnaliser la barre LED'),
-                subtitle: Text(_ledOk
-                    ? 'Luminosité et couleur de la barre'
-                    : 'Aucune manette compatible détectée (Android 12 minimum, manette connectée en Bluetooth)'),
+                subtitle: const Text('Luminosité et couleur de la barre'),
               ),
               if (r.ledPerso) ...[
                 ListTile(
@@ -123,6 +155,15 @@ class _ReglagesPageState extends State<ReglagesPage> {
                   ),
                 ),
               ],
+              const Divider(height: 32),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: OutlinedButton.icon(
+                  onPressed: _reinitialiser,
+                  icon: const Icon(Icons.restart_alt_rounded),
+                  label: const Text('Réinitialiser l\'apprentissage'),
+                ),
+              ),
             ]),
     );
   }
