@@ -69,6 +69,18 @@ object Historique {
         }
     }
 
+    // Efface la session en cours et toutes les vitesses apprises
+    @Synchronized
+    fun reinitialiser() {
+        dech.pts.clear()
+        chg.pts.clear()
+        val p = sp ?: return
+        val e = p.edit()
+        p.all.keys.filter { it.startsWith("dech_") || it.startsWith("chg_") }
+            .forEach { e.remove(it) }
+        e.putString(dech.cle, "").putString(chg.cle, "").apply()
+    }
+
     // Points de la session en cours (charge ou décharge)
     @Synchronized
     fun points(): List<Point> = (if (modeCharge) chg else dech).pts.toList()
