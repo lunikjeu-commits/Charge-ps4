@@ -39,6 +39,13 @@ object Lumiere {
         true
     }
 
+    // Rouge fixe si la manette suivie est sous le seuil critique (et pas en charge)
+    private fun alerteRouge(c: Context): Boolean {
+        if (!Reglages.ledAlerte(c)) return false
+        val e = Manettes.lire(c).firstOrNull() ?: return false
+        return e.niveau in 0..Reglages.seuil2(c) && !e.enCharge && !e.pleine
+    }
+
     @Synchronized
     fun fermer() {
         sessions.values.forEach { try { it.close() } catch (_: Throwable) {} }
@@ -50,12 +57,14 @@ object Lumiere {
     fun appliquer(c: Context, force: Boolean = false) {
         if (Build.VERSION.SDK_INT < 31) return
         val ids = Manettes.ids()
-        val sig = "${Reglages.ledPerso(c)}|${Reglages.ledPct(c)}|${Reglages.ledCouleur(c)}|$ids"
+        val rouge = alerteRouge(c)
+        val perso = Reglages.ledPerso(c)
+        val sig = "$perso|$rouge|${Reglages.ledPct(c)}|${Reglages.ledCouleur(c)}|$ids"
         if (!force && sig == signature) return
         fermer()
         signature = sig
-        if (!Reglages.ledPerso(c)) return
-        val rgb = couleur(c)
+        if (!perso && !rouge) return
+        val rgb = if (rouge) Color.rgb(255, 0, 0) else couleur(c)
         for (id in ids) {
             try {
                 val lm = InputDevice.getDevice(id)?.lightsManager ?: continue
