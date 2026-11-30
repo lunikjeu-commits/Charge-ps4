@@ -30,6 +30,12 @@ class _ReglagesPageState extends State<ReglagesPage> {
 
   Future<void> _sauver() => BatteryService.ecrireReglages(_r!);
 
+  void _msg(String? t) {
+    if (t != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+    }
+  }
+
   Future<void> _auto(bool v) async {
     setState(() => _r!.auto = v);
     await _sauver();
@@ -38,6 +44,25 @@ class _ReglagesPageState extends State<ReglagesPage> {
     } else {
       await BatteryService.arreterSuivi();
     }
+  }
+
+  Future<void> _exporter() async {
+    final s = await BatteryService.exporter();
+    _msg(s == 'ok' ? 'Sauvegarde enregistrée' : s == 'erreur' ? 'Échec de la sauvegarde' : null);
+  }
+
+  Future<void> _importer() async {
+    final s = await BatteryService.importer();
+    if (s == 'ok') {
+      final r = await BatteryService.lireReglages();
+      if (r.auto) {
+        await BatteryService.demarrerSuivi();
+      } else {
+        await BatteryService.arreterSuivi();
+      }
+      if (mounted) setState(() => _r = r);
+    }
+    _msg(s == 'ok' ? 'Sauvegarde restaurée' : s == 'erreur' ? 'Fichier de sauvegarde invalide' : null);
   }
 
   Future<void> _reinitialiser() async {
@@ -57,10 +82,7 @@ class _ReglagesPageState extends State<ReglagesPage> {
     );
     if (ok != true) return;
     await BatteryService.reinitialiserApprentissage();
-    if (mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Apprentissage réinitialisé')));
-    }
+    _msg('Apprentissage réinitialisé');
   }
 
   @override
@@ -106,8 +128,19 @@ class _ReglagesPageState extends State<ReglagesPage> {
                 },
                 title: const Text('LED rouge sous le seuil critique'),
                 subtitle: Text(_ledOk
-                    ? 'La barre passe au rouge fixe, même si elle est éteinte ou atténuée'
+                    ? 'La barre passe au rouge, même si elle est éteinte ou atténuée'
                     : 'Aucune manette compatible détectée (Android 12 minimum, manette connectée en Bluetooth)'),
+              ),
+              SwitchListTile(
+                value: r.ledClignote,
+                onChanged: r.ledAlerte
+                    ? (v) {
+                        setState(() => r.ledClignote = v);
+                        _sauver();
+                      }
+                    : null,
+                title: const Text('Rouge clignotant'),
+                subtitle: const Text('Clignote au lieu de rester fixe'),
               ),
               SwitchListTile(
                 value: r.ledPerso,
@@ -155,6 +188,29 @@ class _ReglagesPageState extends State<ReglagesPage> {
                   ),
                 ),
               ],
+              const Divider(height: 32),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  const Text('Sauvegarde',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 4),
+                  Text('Réglages, noms des manettes et manette principale (sans l\'apprentissage).',
+                      style: TextStyle(fontSize: 13, color: Colors.white.withOpacity(0.6))),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: _exporter,
+                    icon: const Icon(Icons.save_alt_rounded),
+                    label: const Text('Enregistrer une sauvegarde'),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: _importer,
+                    icon: const Icon(Icons.settings_backup_restore_rounded),
+                    label: const Text('Restaurer une sauvegarde'),
+                  ),
+                ]),
+              ),
               const Divider(height: 32),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
