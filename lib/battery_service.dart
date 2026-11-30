@@ -15,9 +15,9 @@ class Manette {
 
 class Reglages {
   int seuil1, seuil2, ledPct, ledCouleur;
-  bool auto, ledPerso, ledAlerte;
+  bool auto, ledPerso, ledAlerte, ledClignote;
   Reglages(this.seuil1, this.seuil2, this.auto, this.ledPerso, this.ledPct,
-      this.ledCouleur, this.ledAlerte);
+      this.ledCouleur, this.ledAlerte, this.ledClignote);
 }
 
 class Historique {
@@ -67,9 +67,9 @@ class BatteryService {
       final m = Map<String, dynamic>.from(await _canal.invokeMethod('getReglages') as Map);
       return Reglages(m['seuil1'] as int, m['seuil2'] as int, m['auto'] as bool,
           m['ledPerso'] as bool, m['ledPct'] as int, m['ledCouleur'] as int,
-          m['ledAlerte'] as bool);
+          m['ledAlerte'] as bool, m['ledClignote'] as bool);
     } catch (_) {
-      return Reglages(20, 10, true, false, 30, 0, true);
+      return Reglages(20, 10, true, false, 30, 0, true, true);
     }
   }
 
@@ -83,6 +83,7 @@ class BatteryService {
         'ledPct': r.ledPct,
         'ledCouleur': r.ledCouleur,
         'ledAlerte': r.ledAlerte,
+        'ledClignote': r.ledClignote,
       });
     } catch (_) {}
   }
@@ -98,6 +99,23 @@ class BatteryService {
     try {
       await _canal.invokeMethod('resetApprentissage');
     } catch (_) {}
+  }
+
+  // Sauvegarde : renvoie 'ok', 'annule' ou 'erreur'
+  static Future<String> exporter() async {
+    try {
+      return await _canal.invokeMethod<String>('exporter') ?? 'erreur';
+    } catch (_) {
+      return 'erreur';
+    }
+  }
+
+  static Future<String> importer() async {
+    try {
+      return await _canal.invokeMethod<String>('importer') ?? 'erreur';
+    } catch (_) {
+      return 'erreur';
+    }
   }
 
   static Future<Historique> lireHistorique() async {
