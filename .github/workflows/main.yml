@@ -26,6 +26,7 @@ jobs:
           mkdir -p $D
           cp native/*.kt $D/
           cp native/AndroidManifest.xml app/android/app/src/main/AndroidManifest.xml
+          cp -r native/res/* app/android/app/src/main/res/
       - name: Build APK
         working-directory: app
         run: flutter build apk --release
